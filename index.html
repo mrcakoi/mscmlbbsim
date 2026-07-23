@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MSC 2026 — Bracket Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0E16;
+    --panel:#11182A;
+    --panel2:#161F36;
+    --border:#26304C;
+    --border-soft:#1C2540;
+    --gold:#F2B705;
+    --gold-soft:rgba(242,183,5,0.14);
+    --cyan:#38E4E8;
+    --cyan-soft:rgba(56,228,232,0.12);
+    --text:#EAEDF6;
+    --muted:#7C87A6;
+    --muted-dim:#4E5876;
+    --elim-bg:#331A25;
+    --elim-text:#E88CA6;
+    --win:#3FE07A;
+    --font-d:'Rajdhani',Arial Narrow,sans-serif;
+    --font-b:'Inter',system-ui,-apple-system,sans-serif;
+    --font-m:'JetBrains Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font-b);}
+  body{min-height:100vh;background:
+      radial-gradient(ellipse 1200px 500px at 50% -10%, rgba(56,228,232,0.07), transparent),
+      radial-gradient(ellipse 900px 400px at 100% 100%, rgba(242,183,5,0.05), transparent),
+      var(--bg);
+  }
+  #app{max-width:1280px;margin:0 auto;padding:28px 20px 80px;}
+
+  /* Masthead & Nav */
+  .masthead{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap;}
+  .masthead h1{font-family:var(--font-d);font-weight:700;font-size:30px;letter-spacing:0.5px;margin:0;text-transform:uppercase;color:var(--text);}
+  .masthead h1 span{color:var(--gold);}
+  .masthead .sub{font-family:var(--font-m);font-size:11px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-top:4px;}
+  .reset-btn{background:none;border:1px solid var(--border);color:var(--muted);font-family:var(--font-m);font-size:11px;padding:8px 14px;border-radius:3px;cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:.15s;}
+  .reset-btn:hover{border-color:var(--elim-text);color:var(--elim-text);}
+
+  /* Stepper */
+  .stepper{display:flex;align-items:center;margin-bottom:24px;background:var(--panel);border:1px solid var(--border-soft);border-radius:6px;padding:14px 18px;overflow-x:auto;}
+  .step{display:flex;align-items:center;gap:9px;flex-shrink:0;cursor:pointer;padding:4px 8px;border-radius:4px;transition:background .15s;}
+  .step:hover{background:var(--panel2);}
+  .step .dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-m);font-size:12px;font-weight:600;border:1.5px solid var(--muted-dim);color:var(--muted-dim);flex-shrink:0;}
+  .step .label{font-family:var(--font-d);font-weight:600;font-size:14px;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted-dim);white-space:nowrap;}
+  .step.done .dot{border-color:var(--cyan);color:var(--bg);background:var(--cyan);}
+  .step.done .label{color:var(--cyan);}
+  .step.active .dot{border-color:var(--gold);color:var(--bg);background:var(--gold);}
+  .step.active .label{color:var(--gold);}
+  .step-line{width:26px;height:1px;background:var(--border);margin:0 10px;flex-shrink:0;}
+
+  /* Quick Nav */
+  .quick-nav{display:flex;gap:8px;margin-bottom:16px;align-items:center;flex-wrap:wrap;}
+  .quick-nav-title{font-family:var(--font-m);font-size:11px;color:var(--muted);text-transform:uppercase;margin-right:6px;}
+  .quick-nav-btn{background:var(--panel2);border:1px solid var(--border);color:var(--text);font-family:var(--font-d);font-size:12px;letter-spacing:0.5px;padding:5px 12px;border-radius:4px;cursor:pointer;text-transform:uppercase;transition:.15s;}
+  .quick-nav-btn:hover{border-color:var(--gold);color:var(--gold);}
+
+  /* Panels & Controls */
+  .panel{background:var(--panel);border:1px solid var(--border-soft);border-radius:8px;padding:22px 24px;margin-bottom:20px;}
+  .panel-title{font-family:var(--font-d);font-weight:700;font-size:22px;text-transform:uppercase;letter-spacing:0.5px;margin:0 0 4px;color:var(--text);}
+  .panel-meta{font-family:var(--font-m);font-size:11.5px;color:var(--muted);letter-spacing:0.5px;margin-bottom:18px;}
+  .note{font-size:13px;color:var(--muted);line-height:1.5;background:var(--panel2);border-left:2px solid var(--gold);padding:10px 14px;border-radius:0 4px 4px 0;margin-bottom:18px;}
+  .setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+  @media(max-width:720px){.setup-grid{grid-template-columns:1fr;}}
+  .group-block h3{font-family:var(--font-d);font-size:16px;text-transform:uppercase;letter-spacing:1px;color:var(--cyan);margin:0 0 10px;}
+  .team-input-row{display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+
+  /* Custom Dropdown Styling */
+  .custom-select-wrapper {
+    position: relative;
+    user-select: none;
+    width: 100%;
+  }
+  .custom-select-trigger {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: var(--font-b);
+    font-size: 13.5px;
+    color: var(--text);
+    transition: border-color 0.15s;
+  }
+  .custom-select-trigger:hover, .custom-select-wrapper.open .custom-select-trigger {
+    border-color: var(--gold);
+  }
+  .custom-select-trigger::after {
+    content: '▼';
+    font-size: 9px;
+    color: var(--muted);
+    margin-left: auto;
+  }
+  .custom-options {
+    position: absolute;
+    display: none;
+    top: calc(100% + 4px);
+    left: 0; right: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+    z-index: 1000;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .custom-select-wrapper.open .custom-options {
+    display: block;
+  }
+  .custom-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 13.5px;
+    transition: background 0.1s;
+  }
+  .custom-option:hover {
+    background: var(--gold-soft);
+    color: var(--gold);
+  }
+  .team-logo-img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+    border-radius: 2px;
+  }
+
+  /* Buttons */
+  .btn{font-family:var(--font-d);font-weight:600;font-size:15px;letter-spacing:0.5px;text-transform:uppercase;padding:11px 22px;border-radius:5px;border:none;cursor:pointer;transition:.15s;}
+  .btn-primary{background:var(--gold);color:#241C05;}
+  .btn-primary:hover{background:#ffcb2e;}
+  .btn-primary:disabled{background:var(--border);color:var(--muted-dim);cursor:not-allowed;}
+  .btn-ghost{background:none;border:1px solid var(--border);color:var(--muted);}
+  .btn-ghost:hover{border-color:var(--cyan);color:var(--cyan);}
+  .actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;align-items:center;}
+
+  /* Basic Match Cards */
+  .round-title{font-family:var(--font-d);font-size:13px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin:16px 0 8px;}
+  .match{display:flex;flex-direction:column;background:var(--panel2);border:1px solid var(--border);border-radius:6px;margin-bottom:10px;}
+  .m-row{display:flex;align-items:stretch;}
+  .m-side{flex:1;display:flex;align-items:center;padding:10px 12px;gap:10px;cursor:pointer;transition:.12s;border:none;background:none;color:var(--text);font-family:var(--font-b);font-size:13.5px;text-align:left;font-weight:500;}
+  .m-side:hover:not([disabled]){background:var(--cyan-soft);}
+  .m-side[disabled]{cursor:default;color:var(--muted-dim);}
+  .m-side.winner{background:var(--gold-soft);color:var(--gold);font-weight:700;}
+  .m-side.winner .tag{background:var(--gold);color:#241C05;}
+  .m-side span:not(.tag){display:flex;align-items:center;gap:8px;}
+  .m-vs{width:36px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-m);font-size:10px;color:var(--muted-dim);background:var(--panel);border-left:1px solid var(--border);border-right:1px solid var(--border);}
+  .tag{font-family:var(--font-m);font-size:9.5px;background:var(--border);color:var(--muted);padding:2px 6px;border-radius:3px;white-space:nowrap;margin-left:auto;}
+  .tbd{color:var(--muted-dim);}
+  .score-row{display:flex;border-top:1px solid var(--border);background:var(--panel);}
+  .score-btn{flex:1;background:none;border:none;color:var(--muted);font-family:var(--font-m);font-size:10px;padding:6px 2px;cursor:pointer;border-right:1px solid var(--border);letter-spacing:0.5px;transition:.1s;}
+  .score-btn:last-child{border-right:none;}
+  .score-btn:hover{background:var(--gold-soft);color:var(--gold);}
+  .score-btn.active{background:var(--gold);color:#241C05;font-weight:bold;}
+  .match-label{font-family:var(--font-m);font-size:10px;color:var(--muted-dim);letter-spacing:1px;margin-bottom:4px;text-transform:uppercase;}
+
+  /* Tables & Generic Layout */
+  table.standings{width:100%;border-collapse:collapse;font-size:14px;}
+  table.standings th{text-align:left;font-family:var(--font-m);font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:6px 10px;border-bottom:1px solid var(--border);}
+  table.standings td{padding:9px 10px;border-bottom:1px solid var(--border-soft);}
+  table.standings tr.rank-adv td:first-child{color:var(--cyan);}
+  table.standings tr.rank-seed td:first-child{color:var(--gold);}
+  table.standings tr.rank-out{opacity:0.45;}
+  .rank-num{font-family:var(--font-m);font-weight:600;}
+  .reorder-btn{background:none;border:1px solid var(--border);color:var(--muted);width:24px;height:24px;border-radius:3px;cursor:pointer;font-size:12px;line-height:1;margin-right:2px;}
+  .reorder-btn:hover:not([disabled]){border-color:var(--cyan);color:var(--cyan);}
+  .reorder-btn[disabled]{opacity:0.3;cursor:not-allowed;}
+  .pill{font-family:var(--font-m);font-size:10px;padding:3px 8px;border-radius:10px;letter-spacing:0.5px;}
+  .pill-adv{background:var(--cyan-soft);color:var(--cyan);}
+  .pill-seed{background:var(--gold-soft);color:var(--gold);}
+  .pill-out{background:var(--elim-bg);color:var(--elim-text);}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+  @media(max-width:720px){.two-col{grid-template-columns:1fr;}}
+  .col-h{font-family:var(--font-d);font-size:16px;text-transform:uppercase;letter-spacing:1px;color:var(--gold);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+
+  /* VISUAL BRACKET GRID VIEW FOR GROUP STAGE */
+  .gsl-bracket-container{display:flex;gap:20px;overflow-x:auto;padding-bottom:10px;}
+  .gsl-round-col{flex:1;min-width:260px;display:flex;flex-direction:column;gap:12px;}
+  .gsl-round-header{font-family:var(--font-d);font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--cyan);border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:4px;}
+  .gsl-round-header.lb{color:var(--elim-text);}
+  .gsl-bracket-spacer{height:16px;}
+
+  /* Knockout Pool UI */
+  .pick-team{display:inline-flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--border);color:var(--text);font-family:var(--font-b);font-weight:600;padding:10px 16px;border-radius:6px;cursor:pointer;margin:4px 8px 4px 0;font-size:14px;}
+  .pick-team:hover{border-color:var(--gold);background:var(--gold-soft);color:var(--gold);}
+  .diff-badge{font-family:var(--font-m);font-size:11px;color:var(--win);}
+  .diff-badge.neg{color:var(--elim-text);}
+
+  /* Champion Panel */
+  .champion-wrap{text-align:center;padding:60px 20px;}
+  .trophy{font-size:64px;line-height:1;margin-bottom:14px;}
+  .champion-name{font-family:var(--font-d);font-weight:700;font-size:44px;text-transform:uppercase;letter-spacing:1px;color:var(--gold);text-shadow:0 0 30px var(--gold-soft);margin:0 0 6px;}
+  .champion-sub{font-family:var(--font-m);color:var(--muted);letter-spacing:2px;text-transform:uppercase;font-size:12px;}
+
+  .pool-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:18px;}
+  @media(max-width:720px){.pool-grid{grid-template-columns:1fr;}}
+  .pool-card{background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:14px 16px;}
+  .pool-card h4{font-family:var(--font-d);font-size:14px;text-transform:uppercase;letter-spacing:1px;margin:0 0 10px;color:var(--cyan);}
+  .pool-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border-soft);font-size:14px;}
+  .pool-row:last-child{border-bottom:none;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// 1. DATABASE PASUKAN BERSAMA LOGO
+const TEAMS_DATABASE = [
+  { id: 'onic', name: 'ONIC', logo: 'images/onic.png' },
+  { id: 'vitality', name: 'Vitality', logo: 'images/vitality.png' },
+  { id: 'srg', name: 'SRG Esports', logo: 'images/srg.png' },
+  { id: 'tlph', name: 'Team Liquid PH', logo: 'images/tlph.png' },
+  { id: 'vms', name: 'Team Vamos', logo: 'images/vms.png' },
+  { id: 'flph', name: 'Team Falcon PH', logo: 'images/flcn.png' },
+  { id: 'flcn', name: 'Falcon Esports', logo: 'images/flcn.png' },
+  { id: 'pro', name: 'Pro Esports', logo: 'images/pro.png' },
+  { id: 'yg', name: 'Yangon Galacticos', logo: 'images/yg.png' },
+  { id: 'ig', name: 'IGNITE Gaming', logo: 'images/ig.png' },
+  { id: 'ge', name: 'Geekay Esports', logo: 'images/ge.png' },
+  { id: 'ts', name: 'Team Spirits', logo: 'images/ts.png' },
+  { id: 'aur', name: 'Aurora Gamings', logo: 'images/aur.png' },
+  { id: 'gg', name: 'Guangzhou Gamings', logo: 'images/gg.png' },
+  { id: 'e7', name: 'Entity7', logo: 'images/e7.png' },
+  { id: 'tr', name: 'True Rippers', logo: 'images/tr.png' },
+  { id: 'a7', name: 'Alpha7 Esports', logo: 'images/a7.png' },
+  { id: 'mgz', name: 'The Mongolz', logo: 'images/mgz.png' },
+  { id: 'kog', name: 'King Of Gamers Club', logo: 'images/kog.png' },
+  { id: 'vsg', name: 'VSG', logo: 'images/vsg.png' },
+  { id: 'the', name: 'The Huns Esport', logo: 'images/the.png' },
+  { id: 'sun', name: 'Sunset Ravens', logo: 'images/sun.png' },
+  { id: 'nme', name: 'Niighmare Esports', logo: 'images/nme.png' },
+  { id: 'ver', name: 'Verso Time', logo: 'images/nme.png' },
+  { id: 'fut', name: 'FUT Esports', logo: 'images/fut.png' }
+];
+
+// Helper untuk cari logo berdasarkan nama pasukan
+function getTeamLogo(teamName) {
+  if (!teamName) return 'https://placehold.co/20x20/161F36/7C87A6?text=?';
+  const found = TEAMS_DATABASE.find(t => t.name.toLowerCase() === teamName.toLowerCase());
+  return found ? found.logo : 'https://placehold.co/20x20/161F36/7C87A6?text=?';
+}
+
+// Tutup dropdown bila klik di luar
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.custom-select-wrapper')) {
+    document.querySelectorAll('.custom-select-wrapper').forEach(el => el.classList.remove('open'));
+  }
+});
+
+function toggleDropdown(id) {
+  const wrapper = document.getElementById(id);
+  const isOpen = wrapper.classList.contains('open');
+  document.querySelectorAll('.custom-select-wrapper').forEach(el => el.classList.remove('open'));
+  if (!isOpen) wrapper.classList.add('open');
+}
+
+function selectTeamOption(groupKey, idx, teamName, wrapperId) {
+  state[groupKey][idx] = teamName;
+  document.getElementById(wrapperId).classList.remove('open');
+  render();
+}
+
+function renderTeamDropdown(groupKey, teamIdx) {
+  const currentSelectedName = state[groupKey][teamIdx];
+  const currentTeamObj = TEAMS_DATABASE.find(t => t.name === currentSelectedName) || {
+    name: currentSelectedName,
+    logo: 'https://placehold.co/20x20/161F36/7C87A6?text=?'
+  };
+
+  const wrapperId = `select-${groupKey}-${teamIdx}`;
+
+  const optionsHTML = TEAMS_DATABASE.map(team => `
+    <div class="custom-option" onclick="selectTeamOption('${groupKey}', ${teamIdx}, '${escJs(team.name)}', '${wrapperId}')">
+      <img src="${team.logo}" class="team-logo-img" alt="logo">
+      <span>${escapeHtml(team.name)}</span>
+    </div>
+  `).join('');
+
+  return `
+    <div class="custom-select-wrapper" id="${wrapperId}">
+      <div class="custom-select-trigger" onclick="toggleDropdown('${wrapperId}')">
+        <img src="${currentTeamObj.logo}" class="team-logo-img" alt="logo">
+        <span>${escapeHtml(currentTeamObj.name)}</span>
+      </div>
+      <div class="custom-options">
+        ${optionsHTML}
+      </div>
+    </div>
+  `;
+}
+
+const STAGE_STEPS = ['wildcard','gauntlet','decider','group','knockout'];
+const STAGE_LABELS = {wildcard:'Wildcard',gauntlet:'Gauntlet',decider:'Decider',group:'Group Stage',knockout:'Knockout'};
+
+function macroStage(s){
+  if(['setup','wildcard','standings'].includes(s)) return 'wildcard';
+  if(s==='gauntlet') return 'gauntlet';
+  if(s==='decider') return 'decider';
+  if(['groupSetup','groupStage'].includes(s)) return 'group';
+  if(['knockoutSetup','knockout','champion'].includes(s)) return 'knockout';
+  return 'wildcard';
+}
+
+function freshState(){
+  return {
+    stage:'setup',
+    teamsA:['FUT Esports','Alpha7 Esports','The Mongolz','King Of Gamers Club','VSG'],
+    teamsB:['The Huns Esport','Falcon Esports','Sunset Ravens','Niighmare Esports','Verso Time'],
+    wcMatches:null,
+    standingsA:null, standingsB:null,
+    gauntlet:null,
+    decider:null,
+    wcChampion:null,
+    mainC:['Vitality','True Rippers','Team Falcon PH','Guangzhou Gamings','Team Vamos','Falcon Esports','Team Spirits','IGNITE Gaming'],
+    mainD:['Yangon Galacticos','Geekay Esports','SRG Esports','Pro Esports','ONIC','Entity7','Team Liquid PH','Aurora Gamings'],
+    bracketC:null, bracketD:null,
+    koPool:null,
+    koPicks:[],
+    koPickIdx:0,
+    koR1:null, koSemis:null, koFinal:null,
+    champion:null
+  };
+}
+let state = freshState();
+
+function resetAll(){ state = freshState(); render(); }
+
+function autoFillWildcard(){
+  if(!state.wcMatches) state.wcMatches = {A:genRR(state.teamsA), B:genRR(state.teamsB)};
+  ['A','B'].forEach(g=>state.wcMatches[g].forEach(m=>{ if(!m.winner) m.winner = rand([m.t1,m.t2]); }));
+  if(!state.standingsA) state.standingsA = orderedStandings(state.teamsA, state.wcMatches.A);
+  if(!state.standingsB) state.standingsB = orderedStandings(state.teamsB, state.wcMatches.B);
+}
+
+function autoFillGauntlet(){
+  autoFillWildcard();
+  if(!state.gauntlet){
+    const A = state.standingsA, B = state.standingsB;
+    state.gauntlet = {
+      A:{ m1:{t1:A[3], t2:B[2], winner:null}, m2:{t1:A[1], t2:null, winner:null} },
+      B:{ m1:{t1:B[3], t2:A[2], winner:null}, m2:{t1:B[1], t2:null, winner:null} }
+    };
+  }
+  const g = state.gauntlet;
+  if(!g.A.m1.winner) g.A.m1.winner = rand([g.A.m1.t1,g.A.m1.t2]);
+  if(!g.B.m1.winner) g.B.m1.winner = rand([g.B.m1.t1,g.B.m1.t2]);
+  g.A.m2.t2 = g.A.m1.winner; g.B.m2.t2 = g.B.m1.winner;
+  if(!g.A.m2.winner) g.A.m2.winner = rand([g.A.m2.t1,g.A.m2.t2]);
+  if(!g.B.m2.winner) g.B.m2.winner = rand([g.B.m2.t1,g.B.m2.t2]);
+}
+
+function autoFillDecider(){
+  autoFillGauntlet();
+  if(!state.decider){
+    state.decider = {
+      m1:{t1:state.standingsA[0], t2:state.gauntlet.B.m2.winner, winner:null},
+      m2:{t1:state.standingsB[0], t2:state.gauntlet.A.m2.winner, winner:null},
+      final:{t1:null,t2:null,winner:null}
+    };
+  }
+  const d = state.decider;
+  if(!d.m1.winner) d.m1.winner = rand([d.m1.t1,d.m1.t2]);
+  if(!d.m2.winner) d.m2.winner = rand([d.m2.t1,d.m2.t2]);
+  d.final.t1 = d.m1.winner; d.final.t2 = d.m2.winner;
+  if(!d.final.winner) d.final.winner = rand([d.final.t1,d.final.t2]);
+  state.wcChampion = d.final.winner;
+}
+
+function autoFillGroupSetup(){
+  autoFillDecider();
+  if(!state.mainC) state.mainC = [state.wcChampion || 'ONIC','SRG Esports','Team Liquid PH','Guangzhou Gamings','Team Vamos','Falcon Esports','Team Spirits','IGNITE Gaming'];
+  if(!state.mainD) state.mainD = ['Yangon Galacticos','Geekay Esports','SRG Esports','Pro Esports','ONIC','Entity7','Team Liquid PH','Aurora Gamings'];
+}
+
+function jumpToStage(targetMacro){
+  if(targetMacro === 'wildcard') {
+    if(!state.wcMatches) startWildcard(); else state.stage = 'wildcard';
+  } else if(targetMacro === 'gauntlet') {
+    autoFillWildcard();
+    confirmStandings();
+  } else if(targetMacro === 'decider') {
+    autoFillGauntlet();
+    goDecider();
+  } else if(targetMacro === 'group') {
+    autoFillGroupSetup();
+    state.stage = 'groupSetup';
+  } else if(targetMacro === 'knockout') {
+    autoFillGroupSetup();
+    if(!state.bracketC) startGroupStage();
+    randomizeGroupStage();
+    goKnockoutSetup();
+    randomizeKOPicks();
+    finalizeKO();
+  }
+  render();
+}
+
+function genRR(teams){
+  const m=[];
+  for(let i=0;i<teams.length;i++) for(let j=i+1;j<teams.length;j++) m.push({t1:teams[i],t2:teams[j],winner:null});
+  return m;
+}
+function winsMap(teams,matches){
+  const w={}; teams.forEach(t=>w[t]=0);
+  matches.forEach(m=>{ if(m.winner) w[m.winner]++; });
+  return w;
+}
+function rand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function buildBracket(names){
+  const ubR1 = [
+    {t1:names[0], t2:names[1], winner:null, score:null},
+    {t1:names[2], t2:names[3], winner:null, score:null},
+    {t1:names[4], t2:names[5], winner:null, score:null},
+    {t1:names[6], t2:names[7], winner:null, score:null}
+  ];
+  const ubSemis = [
+    {t1:null,t2:null,winner:null,score:null},
+    {t1:null,t2:null,winner:null,score:null}
+  ];
+  const lbR1 = [
+    {t1:null,t2:null,winner:null,score:null},
+    {t1:null,t2:null,winner:null,score:null}
+  ];
+  const lbR2 = [
+    {t1:null,t2:null,winner:null,score:null},
+    {t1:null,t2:null,winner:null,score:null}
+  ];
+  return {ubR1,ubSemis,lbR1,lbR2};
+}
+function loserOf(m){ if(!m.winner) return null; return m.t1===m.winner?m.t2:m.t1; }
+
+function syncBracket(b){
+  b.ubSemis[0].t1 = b.ubR1[0].winner; b.ubSemis[0].t2 = b.ubR1[1].winner;
+  b.ubSemis[1].t1 = b.ubR1[2].winner; b.ubSemis[1].t2 = b.ubR1[3].winner;
+  b.lbR1[0].t1 = loserOf(b.ubR1[0]); b.lbR1[0].t2 = loserOf(b.ubR1[1]);
+  b.lbR1[1].t1 = loserOf(b.ubR1[2]); b.lbR1[1].t2 = loserOf(b.ubR1[3]);
+  b.lbR2[0].t1 = loserOf(b.ubSemis[1]); b.lbR2[0].t2 = b.lbR1[0].winner;
+  b.lbR2[1].t1 = loserOf(b.ubSemis[0]); b.lbR2[1].t2 = b.lbR1[1].winner;
+}
+function bracketAllMatches(b){ return [...b.ubR1,...b.ubSemis,...b.lbR1,...b.lbR2]; }
+function bracketDone(b){ return bracketAllMatches(b).every(m=>m.winner); }
+function computeDiff(team, matches){
+  let d=0;
+  matches.forEach(m=>{
+    if(!m.winner || !m.score) return;
+    if(m.t1===team||m.t2===team){
+      const delta = m.score.w - m.score.l;
+      d += (m.winner===team? delta : -delta);
+    }
+  });
+  return d;
+}
+function bracketTop4(b, groupLabel){
+  const zeroLoss = [b.ubSemis[0].winner, b.ubSemis[1].winner].map(n=>({name:n,group:groupLabel,record:'2-0'}));
+  const oneLoss = [b.lbR2[0].winner, b.lbR2[1].winner].map(n=>({name:n,group:groupLabel,record:'2-1'}));
+  const all = bracketAllMatches(b);
+  [...zeroLoss,...oneLoss].forEach(t=> t.diff = computeDiff(t.name, all));
+  return {zeroLoss, oneLoss};
+}
+
+function render(){
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div class="masthead">
+      <div>
+        <h1>MSC <span>2026</span> — Bracket Simulator</h1>
+        <div class="sub">Paris Expo Porte de Versailles · Annual Map Change</div>
+      </div>
+      <button class="reset-btn" onclick="if(confirm('Restart the whole simulator? All picks will be lost.'))resetAll()">↺ Restart Simulator</button>
+    </div>
+    <div class="quick-nav">
+      <span class="quick-nav-title">Jump to Stage:</span>
+      <button class="quick-nav-btn" onclick="jumpToStage('wildcard')">Wildcard</button>
+      <button class="quick-nav-btn" onclick="jumpToStage('gauntlet')">Gauntlet</button>
+      <button class="quick-nav-btn" onclick="jumpToStage('decider')">Decider</button>
+      <button class="quick-nav-btn" onclick="jumpToStage('group')">Group Stage</button>
+      <button class="quick-nav-btn" onclick="jumpToStage('knockout')">Knockout</button>
+    </div>
+    ${stepperHTML()}
+    <div id="stage-body"></div>
+  `;
+  const body = document.getElementById('stage-body');
+  const renderers = {
+    setup: renderSetup, wildcard: renderWildcard, standings: renderStandings,
+    gauntlet: renderGauntlet, decider: renderDecider,
+    groupSetup: renderGroupSetup, groupStage: renderGroupStage,
+    knockoutSetup: renderKnockoutSetup, knockout: renderKnockout, champion: renderChampion
+  };
+  body.innerHTML = renderers[state.stage]();
+}
+
+function stepperHTML(){
+  const cur = macroStage(state.stage);
+  const curIdx = STAGE_STEPS.indexOf(cur);
+  return `<div class="stepper">${STAGE_STEPS.map((s,i)=>{
+    const cls = i<curIdx?'done':(i===curIdx?'active':'');
+    const dotContent = i<curIdx?'✓':(i+1);
+    const line = i>0?'<div class="step-line"></div>':'';
+    return `${line}<div class="step ${cls}" onclick="jumpToStage('${s}')" title="Jump to ${STAGE_LABELS[s]}"><div class="dot">${dotContent}</div><div class="label">${STAGE_LABELS[s]}</div></div>`;
+  }).join('')}</div>`;
+}
+
+function renderSetup(){
+  return `
+  <div class="panel">
+    <div class="panel-title">Wildcard — Team Setup</div>
+    <div class="panel-meta">JUL 1–4, 2026 · QIDDIYA BATTLEGROUND · 2 GROUPS OF 5 · SINGLE ROUND-ROBIN · BO1</div>
+    <div class="note">Pilih pasukan bertanding bagi Wildcard Group A & B menggunakan <strong>Custom Dropdown</strong> di bawah, atau klik <strong>Skip Direct to Group Stage</strong>.</div>
+    <div class="setup-grid">
+      <div class="group-block">
+        <h3>Group A</h3>
+        ${state.teamsA.map((t,i)=>`
+          <div class="team-input-row" style="margin-bottom:10px;">
+            ${renderTeamDropdown('teamsA', i)}
+          </div>
+        `).join('')}
+      </div>
+      <div class="group-block">
+        <h3>Group B</h3>
+        ${state.teamsB.map((t,i)=>`
+          <div class="team-input-row" style="margin-bottom:10px;">
+            ${renderTeamDropdown('teamsB', i)}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="actions" style="margin-top:20px;">
+      <button class="btn btn-primary" onclick="startWildcard()">Start Round-Robin →</button>
+      <button class="btn btn-ghost" onclick="jumpToStage('group')">⚡ Skip Direct to Group Stage</button>
+    </div>
+  </div>`;
+}
+function startWildcard(){
+  state.wcMatches = {A:genRR(state.teamsA), B:genRR(state.teamsB)};
+  state.stage='wildcard';
+  render();
+}
+
+function renderWildcard(){
+  const groupBlock = (label, teams, matches, key)=>{
+    return `<div class="group-block">
+      <div class="col-h">Group ${label}</div>
+      ${matches.map((m,i)=>matchCardBo1(m, `wcPick('${key}',${i},'`)).join('')}
+    </div>`;
+  };
+  const allDone = state.wcMatches.A.every(m=>m.winner) && state.wcMatches.B.every(m=>m.winner);
+  return `
+  <div class="panel">
+    <div class="panel-title">Wildcard Group Stage</div>
+    <div class="panel-meta">SINGLE ROUND-ROBIN · BO1 · CLICK A TEAM TO SET/TOGGLE MATCH WINNER</div>
+    <div class="two-col">
+      ${groupBlock('A', state.teamsA, state.wcMatches.A, 'A')}
+      ${groupBlock('B', state.teamsB, state.wcMatches.B, 'B')}
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="randomizeWildcard()">🎲 Simulate Remaining Randomly</button>
+      <button class="btn btn-primary" ${allDone?'':'disabled'} onclick="goStandings()">View Standings →</button>
+      <button class="btn btn-ghost" onclick="jumpToStage('group')">⚡ Skip to Group Stage</button>
+    </div>
+  </div>`;
+}
+
+// KEMASKINI: Papar logo dalam kad BO1
+function matchCardBo1(m, pickPrefix){
+  const w=m.winner;
+  const logo1 = getTeamLogo(m.t1);
+  const logo2 = getTeamLogo(m.t2);
+  return `<div class="match">
+    <div class="m-row">
+      <button class="m-side ${w===m.t1?'winner':''}" onclick="${pickPrefix}${escJs(m.t1)}')">
+        <span><img src="${logo1}" class="team-logo-img" alt=""> ${escapeHtml(m.t1)}</span>
+        ${w===m.t1?'<span class="tag">W</span>':''}
+      </button>
+      <div class="m-vs">BO1</div>
+      <button class="m-side ${w===m.t2?'winner':''}" onclick="${pickPrefix}${escJs(m.t2)}')">
+        <span><img src="${logo2}" class="team-logo-img" alt=""> ${escapeHtml(m.t2)}</span>
+        ${w===m.t2?'<span class="tag">W</span>':''}
+      </button>
+    </div>
+  </div>`;
+}
+
+function wcPick(group, idx, winner){ state.wcMatches[group][idx].winner = winner; render(); }
+function randomizeWildcard(){
+  ['A','B'].forEach(g=>state.wcMatches[g].forEach(m=>{ if(!m.winner) m.winner = rand([m.t1,m.t2]); }));
+  render();
+}
+function goStandings(){
+  state.standingsA = orderedStandings(state.teamsA, state.wcMatches.A);
+  state.standingsB = orderedStandings(state.teamsB, state.wcMatches.B);
+  state.stage='standings';
+  render();
+}
+function orderedStandings(teams, matches){
+  const w = winsMap(teams, matches);
+  return [...teams].sort((a,b)=>w[b]-w[a]);
+}
+
+function renderStandings(){
+  const table = (label, teams, matches, key)=>{
+    const order = state[key];
+    const w = winsMap(teams, matches);
+    const rows = order.map((t,i)=>{
+      let pill, rowCls;
+      if(i===0){pill='pill-seed'; rowCls='rank-seed';}
+      else if(i>=1&&i<=3){pill='pill-adv'; rowCls='rank-adv';}
+      else {pill='pill-out'; rowCls='rank-out';}
+      const pillText = i===0?'→ Decider':(i<=3?'→ Gauntlet':'Eliminated');
+      const logo = getTeamLogo(t);
+      return `<tr class="${rowCls}">
+        <td class="rank-num">#${i+1}</td>
+        <td>
+          <button class="reorder-btn" ${i===0?'disabled':''} onclick="moveStanding('${key}',${i},-1)">↑</button>
+          <button class="reorder-btn" ${i===order.length-1?'disabled':''} onclick="moveStanding('${key}',${i},1)">↓</button>
+        </td>
+        <td><span style="display:flex;align-items:center;gap:8px;"><img src="${logo}" class="team-logo-img" alt=""> ${escapeHtml(t)}</span></td>
+        <td>${w[t]}W</td>
+        <td><span class="pill ${pill}">${pillText}</span></td>
+      </tr>`;
+    }).join('');
+    return `<div class="group-block">
+      <div class="col-h">Group ${label} Standings</div>
+      <table class="standings"><thead><tr><th>Rank</th><th></th><th>Team</th><th>Record</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>`;
+  };
+  return `
+  <div class="panel">
+    <div class="panel-title">Wildcard Standings</div>
+    <div class="panel-meta">1ST → DECIDER STAGE DIRECT SEED · 2ND–4TH → GAUNTLET STAGE · 5TH → ELIMINATED</div>
+    <div class="note">Ranked by match wins. Use ↑↓ to manually reorder ties before confirming.</div>
+    <div class="two-col">
+      ${table('A', state.teamsA, state.wcMatches.A, 'standingsA')}
+      ${table('B', state.teamsB, state.wcMatches.B, 'standingsB')}
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="confirmStandings()">Confirm Standings & Proceed to Gauntlet →</button>
+    </div>
+  </div>`;
+}
+function moveStanding(key, i, dir){
+  const arr = state[key];
+  const j = i+dir;
+  if(j<0||j>=arr.length) return;
+  [arr[i],arr[j]] = [arr[j],arr[i]];
+  render();
+}
+function confirmStandings(){
+  const A = state.standingsA, B = state.standingsB;
+  state.gauntlet = {
+    A:{ m1:{t1:A[3], t2:B[2], winner:null}, m2:{t1:A[1], t2:null, winner:null} },
+    B:{ m1:{t1:B[3], t2:A[2], winner:null}, m2:{t1:B[1], t2:null, winner:null} }
+  };
+  state.stage='gauntlet';
+  render();
+}
+
+// KEMASKINI: Papar logo dalam kad BO3 / BO5 / BO7
+function matchCardBo3(m, onPickFn, label){
+  const ready = m.t1 && m.t2;
+  const w = m.winner;
+  const logo1 = getTeamLogo(m.t1);
+  const logo2 = getTeamLogo(m.t2);
+  return `<div class="match">
+    <div class="m-row">
+      <button class="m-side ${w===m.t1?'winner':''}" ${ready?'':'disabled'} onclick="${ready?onPickFn(m.t1):''}">
+        <span><img src="${logo1}" class="team-logo-img" alt=""> ${m.t1?escapeHtml(m.t1):'<span class="tbd">TBD</span>'}</span>
+        ${w===m.t1?'<span class="tag">W</span>':''}
+      </button>
+      <div class="m-vs">${label||'BO3'}</div>
+      <button class="m-side ${w===m.t2?'winner':''}" ${ready?'':'disabled'} onclick="${ready?onPickFn(m.t2):''}">
+        <span><img src="${logo2}" class="team-logo-img" alt=""> ${m.t2?escapeHtml(m.t2):'<span class="tbd">TBD</span>'}</span>
+        ${w===m.t2?'<span class="tag">W</span>':''}
+      </button>
+    </div>
+  </div>`;
+}
+
+function renderGauntlet(){
+  const g = state.gauntlet;
+  g.A.m2.t2 = g.A.m1.winner;
+  g.B.m2.t2 = g.B.m1.winner;
+  const col = (label, bracket)=>`
+    <div class="group-block">
+      <div class="col-h">Gauntlet ${label}</div>
+      <div class="match-label">Match 1 — 4th vs 3rd (other group)</div>
+      ${matchCardBo3(bracket.m1, t=>`gPick('${label}','m1','${escJs(t)}')`)}
+      <div class="match-label">Match 2 — Winner challenges 2nd seed</div>
+      ${matchCardBo3(bracket.m2, t=>`gPick('${label}','m2','${escJs(t)}')`)}
+    </div>`;
+  const allDone = g.A.m2.winner && g.B.m2.winner;
+  return `
+  <div class="panel">
+    <div class="panel-title">Gauntlet Stage</div>
+    <div class="panel-meta">KING-OF-THE-HILL · BO3 · CLICK ANY UNLOCKED MATCH TO CHOOSE WINNER</div>
+    <div class="two-col">
+      ${col('A', g.A)}
+      ${col('B', g.B)}
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="randomizeGauntlet()">🎲 Simulate Remaining Randomly</button>
+      <button class="btn btn-primary" ${allDone?'':'disabled'} onclick="goDecider()">Proceed to Decider Stage →</button>
+    </div>
+  </div>`;
+}
+function gPick(group, mkey, winner){ state.gauntlet[group][mkey].winner = winner; render(); }
+function randomizeGauntlet(){
+  const g = state.gauntlet;
+  if(!g.A.m1.winner) g.A.m1.winner = rand([g.A.m1.t1,g.A.m1.t2]);
+  if(!g.B.m1.winner) g.B.m1.winner = rand([g.B.m1.t1,g.B.m1.t2]);
+  g.A.m2.t2 = g.A.m1.winner; g.B.m2.t2 = g.B.m1.winner;
+  if(!g.A.m2.winner) g.A.m2.winner = rand([g.A.m2.t1,g.A.m2.t2]);
+  if(!g.B.m2.winner) g.B.m2.winner = rand([g.B.m2.t1,g.B.m2.t2]);
+  render();
+}
+function goDecider(){
+  state.decider = {
+    m1:{t1:state.standingsA[0], t2:state.gauntlet.B.m2.winner, winner:null},
+    m2:{t1:state.standingsB[0], t2:state.gauntlet.A.m2.winner, winner:null},
+    final:{t1:null,t2:null,winner:null}
+  };
+  state.stage='decider';
+  render();
+}
+
+function renderDecider(){
+  const d = state.decider;
+  d.final.t1 = d.m1.winner; d.final.t2 = d.m2.winner;
+  return `
+  <div class="panel">
+    <div class="panel-title">Decider Stage</div>
+    <div class="panel-meta">SINGLE ELIMINATION · BO3 · WINNER QUALIFIES TO THE MSC 2026 GROUP STAGE</div>
+    <div class="match-label">Group A Seed vs Gauntlet B Winner</div>
+    ${matchCardBo3(d.m1, t=>`dPick('m1','${escJs(t)}')`)}
+    <div class="match-label">Group B Seed vs Gauntlet A Winner</div>
+    ${matchCardBo3(d.m2, t=>`dPick('m2','${escJs(t)}')`)}
+    <div class="round-title">Final — Wildcard Champion</div>
+    ${matchCardBo3(d.final, t=>`dPick('final','${escJs(t)}')`)}
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="randomizeDecider()">🎲 Simulate Remaining Randomly</button>
+      <button class="btn btn-primary" ${d.final.winner?'':'disabled'} onclick="goGroupSetup()">Proceed to Group Stage →</button>
+    </div>
+  </div>`;
+}
+function dPick(mkey, winner){ state.decider[mkey].winner = winner; render(); }
+function randomizeDecider(){
+  const d = state.decider;
+  if(!d.m1.winner) d.m1.winner = rand([d.m1.t1,d.m1.t2]);
+  if(!d.m2.winner) d.m2.winner = rand([d.m2.t1,d.m2.t2]);
+  d.final.t1 = d.m1.winner; d.final.t2 = d.m2.winner;
+  if(!d.final.winner) d.final.winner = rand([d.final.t1,d.final.t2]);
+  render();
+}
+function goGroupSetup(){
+  state.wcChampion = state.decider.final.winner;
+  state.mainC = [state.wcChampion || 'ONIC','SRG Esports','Team Liquid ID','RRQ Hoshi','Falcon Esports','AP.Bren','Todak','Geek Fam'];
+  state.mainD = ['Blacklist Intl','Liquid ECHO','See You Soon','EVOS Glory','Falcon Esports','AP.Bren','Todak','Geek Fam'];
+  state.stage='groupSetup';
+  render();
+}
+
+function renderGroupSetup(){
+  return `
+  <div class="panel">
+    <div class="panel-title">Group Stage — Fixture Arrangement</div>
+    <div class="panel-meta">JUL 22–26, 2026 · 16 TEAMS · 2 GROUPS OF 8 · DOUBLE ELIM (GSL) · BO3</div>
+    <div class="note">Pilih susunan perlawanan Pusingan Pertama menggunakan <strong>Custom Dropdown</strong> di bawah.</div>
+
+    <div class="setup-grid">
+      <div class="group-block">
+        <h3>Group C — Round 1 Matchups</h3>
+        ${renderFixtureSelector('mainC', 0)}
+        ${renderFixtureSelector('mainC', 1)}
+        ${renderFixtureSelector('mainC', 2)}
+        ${renderFixtureSelector('mainC', 3)}
+      </div>
+      <div class="group-block">
+        <h3>Group D — Round 1 Matchups</h3>
+        ${renderFixtureSelector('mainD', 0)}
+        ${renderFixtureSelector('mainD', 1)}
+        ${renderFixtureSelector('mainD', 2)}
+        ${renderFixtureSelector('mainD', 3)}
+      </div>
+    </div>
+
+    <div class="actions" style="margin-top:20px;">
+      <button class="btn btn-primary" onclick="startGroupStage()">Start Group Stage →</button>
+    </div>
+  </div>`;
+}
+
+function renderFixtureSelector(key, matchIdx){
+  const idx1 = matchIdx * 2;
+  const idx2 = matchIdx * 2 + 1;
+  return `
+    <div class="match" style="padding:10px 12px; margin-bottom:12px; overflow:visible;">
+      <div class="match-label">Match ${matchIdx + 1}</div>
+      <div class="team-input-row" style="margin-bottom:6px;">
+        ${renderTeamDropdown(key, idx1)}
+      </div>
+      <div class="team-input-row" style="margin-bottom:0;">
+        ${renderTeamDropdown(key, idx2)}
+      </div>
+    </div>
+  `;
+}
+
+function startGroupStage(){
+  state.bracketC = buildBracket(state.mainC);
+  state.bracketD = buildBracket(state.mainD);
+  state.stage='groupStage';
+  render();
+}
+
+// KEMASKINI: Papar logo dalam Group Stage Grid View
+function groupMatchCard(bkey, round, idx){
+  const m = state[bkey][round][idx];
+  const ready = Boolean(m.t1 && m.t2);
+  const w = m.winner;
+  const scoreTxt = m.score ? `${m.score.w}-${m.score.l}` : '';
+  const isScore = (tw, sw, sl) => m.winner === tw && m.score && m.score.w === sw && m.score.l === sl;
+
+  const logo1 = getTeamLogo(m.t1);
+  const logo2 = getTeamLogo(m.t2);
+
+  return `<div class="match">
+    <div class="m-row">
+      <button class="m-side ${w===m.t1?'winner':''}" ${ready?'':'disabled'} onclick="${ready ? `groupPick('${bkey}','${round}',${idx},'${escJs(m.t1)}',2,0)` : ''}">
+        <span><img src="${logo1}" class="team-logo-img" alt=""> ${m.t1?escapeHtml(m.t1):'<span class="tbd">TBD</span>'}</span>
+        ${w===m.t1?`<span class="tag">${scoreTxt}</span>`:''}
+      </button>
+      <div class="m-vs">BO3</div>
+      <button class="m-side ${w===m.t2?'winner':''}" ${ready?'':'disabled'} onclick="${ready ? `groupPick('${bkey}','${round}',${idx},'${escJs(m.t2)}',2,0)` : ''}">
+        <span><img src="${logo2}" class="team-logo-img" alt=""> ${m.t2?escapeHtml(m.t2):'<span class="tbd">TBD</span>'}</span>
+        ${w===m.t2?`<span class="tag">${scoreTxt}</span>`:''}
+      </button>
+    </div>
+    ${ready ? `<div class="score-row">
+      <button class="score-btn ${isScore(m.t1,2,0)?'active':''}" onclick="groupPick('${bkey}','${round}',${idx},'${escJs(m.t1)}',2,0)">${escapeHtml(m.t1)} 2–0</button>
+      <button class="score-btn ${isScore(m.t1,2,1)?'active':''}" onclick="groupPick('${bkey}','${round}',${idx},'${escJs(m.t1)}',2,1)">${escapeHtml(m.t1)} 2–1</button>
+      <button class="score-btn ${isScore(m.t2,2,1)?'active':''}" onclick="groupPick('${bkey}','${round}',${idx},'${escJs(m.t2)}',2,1)">${escapeHtml(m.t2)} 2–1</button>
+      <button class="score-btn ${isScore(m.t2,2,0)?'active':''}" onclick="groupPick('${bkey}','${round}',${idx},'${escJs(m.t2)}',2,0)">${escapeHtml(m.t2)} 2–0</button>
+    </div>`:''}
+  </div>`;
+}
+
+function renderGroupVisualBracket(label, b, key){
+  syncBracket(b);
+  return `
+  <div class="panel" style="margin-bottom:24px;">
+    <div class="col-h" style="font-size:18px; border-bottom:2px solid var(--border);">Group ${label} Bracket View</div>
+    <div class="gsl-bracket-container">
+      
+      <!-- COLUMN 1: UPPER R1 -->
+      <div class="gsl-round-col">
+        <div class="gsl-round-header">Upper Round 1</div>
+        ${groupMatchCard(key, 'ubR1', 0)}
+        ${groupMatchCard(key, 'ubR1', 1)}
+        ${groupMatchCard(key, 'ubR1', 2)}
+        ${groupMatchCard(key, 'ubR1', 3)}
+      </div>
+
+      <!-- COLUMN 2: UPPER SEMIS & LOWER R1 -->
+      <div class="gsl-round-col">
+        <div class="gsl-round-header">Upper Semis (2-0 Qualify)</div>
+        ${groupMatchCard(key, 'ubSemis', 0)}
+        ${groupMatchCard(key, 'ubSemis', 1)}
+        
+        <div class="gsl-bracket-spacer"></div>
+        <div class="gsl-round-header lb">Lower Round 1 (Knockout)</div>
+        ${groupMatchCard(key, 'lbR1', 0)}
+        ${groupMatchCard(key, 'lbR1', 1)}
+      </div>
+
+      <!-- COLUMN 3: LOWER R2 -->
+      <div class="gsl-round-col">
+        <div class="gsl-round-header lb" style="margin-top:140px;">Lower Round 2 (2-1 Qualify)</div>
+        ${groupMatchCard(key, 'lbR2', 0)}
+        ${groupMatchCard(key, 'lbR2', 1)}
+      </div>
+
+    </div>
+  </div>`;
+}
+
+function renderGroupStage(){
+  const bothDone = bracketDone(state.bracketC) && bracketDone(state.bracketD);
+  return `
+  <div class="panel">
+    <div class="panel-title">Group Stage — Visual Bracket View</div>
+    <div class="panel-meta">DOUBLE ELIMINATION (GSL FORMAT) · BO3 · TOP 4 OF EACH GROUP ADVANCE TO KNOCKOUT</div>
+    <div class="note">Pilih pemenang dan skor (2-0 / 2-1) pada perlawanan. Pemenang Upper Semis (2-0) & Lower R2 (2-1) akan mara ke Knockout Stage.</div>
+  </div>
+  
+  ${renderGroupVisualBracket('C', state.bracketC, 'bracketC')}
+  ${renderGroupVisualBracket('D', state.bracketD, 'bracketD')}
+
+  <div class="panel">
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="randomizeGroupStage()">🎲 Simulate Remaining Randomly</button>
+      <button class="btn btn-primary" ${bothDone?'':'disabled'} onclick="goKnockoutSetup()">Proceed to Knockout Stage →</button>
+    </div>
+  </div>`;
+}
+
+function groupPick(bkey, round, idx, winner, w, l){
+  state[bkey][round][idx].winner = winner;
+  state[bkey][round][idx].score = {w,l};
+  render();
+}
+
+function randomizeGroupStage(){
+  ['bracketC','bracketD'].forEach(key=>{
+    const b = state[key];
+    ['ubR1','ubSemis','lbR1','lbR2'].forEach(round=>{
+      syncBracket(b);
+      b[round].forEach((m,i)=>{
+        if(!m.winner && m.t1 && m.t2){
+          const winner = rand([m.t1,m.t2]);
+          const sc = rand([[2,0],[2,1]]);
+          state[key][round][i].winner = winner;
+          state[key][round][i].score = {w:sc[0],l:sc[1]};
+        }
+      });
+      syncBracket(b);
+    });
+  });
+  render();
+}
+
+function goKnockoutSetup(){
+  const c = bracketTop4(state.bracketC,'C');
+  const d = bracketTop4(state.bracketD,'D');
+  state.koPool = {
+    zeroLoss: [...c.zeroLoss, ...d.zeroLoss].sort((a,b)=>b.diff-a.diff),
+    oneLoss: [...c.oneLoss, ...d.oneLoss]
+  };
+  state.koPicks = [];
+  state.koPickIdx = 0;
+  state.stage='knockoutSetup';
+  render();
+}
+
+function renderKnockoutSetup(){
+  const pool = state.koPool;
+  const remainingOneLoss = pool.oneLoss.filter(t=>!state.koPicks.some(p=>p.opponent===t.name));
+  const currentPicker = pool.zeroLoss[state.koPickIdx];
+  const donePicking = state.koPickIdx >= pool.zeroLoss.length;
+
+  const poolTable = `
+    <div class="pool-grid">
+      <div class="pool-card">
+        <h4>2-0 Teams — pick opponents (ordered by point differential)</h4>
+        ${pool.zeroLoss.map((t,i)=>{
+          const picked = state.koPicks.find(p=>p.picker===t.name);
+          const status = picked ? `vs ${escapeHtml(picked.opponent)}` : (i===state.koPickIdx?'picking now':'waiting');
+          const logo = getTeamLogo(t.name);
+          return `<div class="pool-row"><span><img src="${logo}" class="team-logo-img" alt=""> ${i+1}. ${escapeHtml(t.name)} <span class="tag">GRP ${t.group}</span></span> <span class="diff-badge ${t.diff<0?'neg':''}">${t.diff>=0?'+':''}${t.diff} · ${status}</span></div>`;
+        }).join('')}
+      </div>
+      <div class="pool-card">
+        <h4>2-1 Teams — opponent pool</h4>
+        ${pool.oneLoss.map(t=>{
+          const taken = state.koPicks.some(p=>p.opponent===t.name);
+          const logo = getTeamLogo(t.name);
+          return `<div class="pool-row"><span><img src="${logo}" class="team-logo-img" alt=""> ${escapeHtml(t.name)} <span class="tag">GRP ${t.group}</span></span> <span style="color:${taken?'var(--muted-dim)':'var(--muted)'}">${taken?'selected':'available'}</span></div>`;
+        }).join('')}
+      </div>
+    </div>`;
+
+  const pickerUI = donePicking ? `
+    <div class="note">All picks are locked in. Ready to build the Round of 8.</div>
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="state.koPicks=[];state.koPickIdx=0;render();">↺ Reset Picks</button>
+      <button class="btn btn-primary" onclick="finalizeKO()">Start Knockout Bracket →</button>
+    </div>
+  ` : `
+    <div class="note"><strong>${escapeHtml(currentPicker.name)}</strong> (differential ${currentPicker.diff>=0?'+':''}${currentPicker.diff}) is on the clock — choose their Round of 8 opponent from the 2-1 pool below.</div>
+    <div>${remainingOneLoss.map(t=>{
+      const logo = getTeamLogo(t.name);
+      return `<button class="pick-team" onclick="koPickOpponent('${escJs(t.name)}')"><img src="${logo}" class="team-logo-img" alt=""> ${escapeHtml(t.name)} <span class="tag">GRP ${t.group}</span></button>`;
+    }).join('')}</div>
+    <div class="actions">
+      ${state.koPicks.length > 0 ? `<button class="btn btn-ghost" onclick="state.koPicks.pop();state.koPickIdx--;render();">↺ Undo Last Pick</button>` : ''}
+      <button class="btn btn-ghost" onclick="randomizeKOPicks()">🎲 Auto-pick Remaining</button>
+    </div>
+  `;
+
+  return `
+  <div class="panel">
+    <div class="panel-title">Knockout Stage — Opponent Selection</div>
+    <div class="panel-meta">JUL 29 – AUG 1, 2026 · EACH 2-0 TEAM PICKS ITS ROUND OF 8 OPPONENT</div>
+    ${poolTable}
+    ${pickerUI}
+  </div>`;
+}
+
+function koPickOpponent(oppName){
+  const picker = state.koPool.zeroLoss[state.koPickIdx];
+  state.koPicks.push({picker:picker.name, opponent:oppName});
+  state.koPickIdx++;
+  render();
+}
+
+function randomizeKOPicks(){
+  while(state.koPickIdx < state.koPool.zeroLoss.length){
+    const remaining = state.koPool.oneLoss.filter(t=>!state.koPicks.some(p=>p.opponent===t.name));
+    koPickOpponent(rand(remaining).name);
+  }
+}
+
+function finalizeKO(){
+  state.koR1 = state.koPicks.map(p=>({t1:p.picker,t2:p.opponent,winner:null}));
+  state.koSemis = null; state.koFinal = null;
+  state.stage='knockout';
+  render();
+}
+
+function renderKnockout(){
+  const r1 = state.koR1;
+  const r1Done = r1.every(m=>m.winner);
+  if(r1Done && !state.koSemis){
+    state.koSemis = [
+      {t1:r1[0].winner, t2:r1[1].winner, winner:null},
+      {t1:r1[2].winner, t2:r1[3].winner, winner:null}
+    ];
+  }
+  let semisBlock='';
+  if(state.koSemis){
+    const semisDone = state.koSemis.every(m=>m.winner);
+    if(semisDone && !state.koFinal){
+      state.koFinal = {t1:state.koSemis[0].winner, t2:state.koSemis[1].winner, winner:null};
+    }
+    semisBlock = `
+      <div class="round-title">Semifinals — Bo5</div>
+      ${state.koSemis.map((m,i)=>matchCardBo3(m, t=>`koPick('koSemis',${i},'${escJs(t)}')`,'BO5')).join('')}
+    `;
+  }
+  let finalBlock='';
+  if(state.koFinal){
+    finalBlock = `
+      <div class="round-title">Grand Final — Bo7</div>
+      ${matchCardBo3(state.koFinal, t=>`koFinalPick('${escJs(t)}')`,'BO7')}
+    `;
+  }
+  return `
+  <div class="panel">
+    <div class="panel-title">Knockout Bracket</div>
+    <div class="panel-meta">SINGLE ELIMINATION · ROUND OF 8 &amp; SEMIS BO5 · GRAND FINAL BO7</div>
+    <div class="note">Click any team to change the winner. Dependent matches will update automatically.</div>
+    <div class="round-title">Round of 8 — Bo5</div>
+    ${r1.map((m,i)=>matchCardBo3(m, t=>`koPick('koR1',${i},'${escJs(t)}')`,'BO5')).join('')}
+    ${semisBlock}
+    ${finalBlock}
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="randomizeKnockout()">🎲 Simulate Remaining Randomly</button>
+    </div>
+  </div>`;
+}
+
+function koPick(round, idx, winner){
+  state[round][idx].winner = winner;
+  render();
+}
+
+function koFinalPick(winner){
+  state.koFinal.winner = winner;
+  state.champion = winner;
+  state.stage='champion';
+  render();
+}
+
+function randomizeKnockout(){
+  state.koR1.forEach((m,i)=>{ if(!m.winner) koPick('koR1',i, rand([m.t1,m.t2])); });
+  if(state.koR1.every(m=>m.winner) && !state.koSemis){ render(); }
+  if(state.koSemis){
+    state.koSemis.forEach((m,i)=>{ if(!m.winner) koPick('koSemis',i, rand([m.t1,m.t2])); });
+  }
+  if(state.koFinal && !state.koFinal.winner){
+    koFinalPick(rand([state.koFinal.t1, state.koFinal.t2]));
+    return;
+  }
+  render();
+}
+
+function renderChampion(){
+  const championLogo = getTeamLogo(state.champion);
+  return `
+  <div class="panel champion-wrap">
+    <div class="trophy">🏆</div>
+    <div style="margin-bottom: 14px;"><img src="${championLogo}" style="width: 80px; height: 80px; object-fit: contain;" alt="Champion Logo"></div>
+    <div class="champion-name">${escapeHtml(state.champion)}</div>
+    <div class="champion-sub">MSC 2026 Champion</div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">Run It Back</div>
+    <div class="note">Want to try a different path? Restart the simulator and run through the bracket again with new picks.</div>
+    <div class="actions"><button class="btn btn-primary" onclick="resetAll()">↺ Restart Simulator</button></div>
+  </div>`;
+}
+
+function escapeHtml(s){
+  if(s===null||s===undefined) return '';
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escJs(s){ return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
+
+render();
+</script>
+<footer>
+  <div class="masthead">
+    <div class="sub">Daripada kipas susah mati SRG - Romeo</div>
+  </div>
+</footer>
+</body>
+</html>
