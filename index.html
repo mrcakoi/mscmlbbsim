@@ -71,7 +71,21 @@
   @media(max-width:720px){.setup-grid{grid-template-columns:1fr;}}
   .group-block h3{font-family:var(--font-d);font-size:16px;text-transform:uppercase;letter-spacing:1px;color:var(--cyan);margin:0 0 10px;}
   .team-input-row{display:flex;align-items:center;gap:6px;margin-bottom:8px;}
-
+  
+/* Responsif untuk GSL Bracket View pada Mobile */
+  @media(max-width: 768px) {
+    .gsl-bracket-container {
+      flex-direction: column !important;
+      overflow-x: visible !important;
+    }
+    .gsl-round-col {
+      min-width: 100% !important;
+      width: 100%;
+    }
+    .gsl-bracket-spacer {
+      display: none; /* Buang jarak kosong tak perlu kat mobile */
+    }
+  }
   /* Custom Dropdown Styling */
   .custom-select-wrapper {
     position: relative;
